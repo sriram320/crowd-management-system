@@ -1,0 +1,23 @@
+# camera_config.yaml
+# Configuration for Layer 1 camera sources (Step 1.1)
+
+cameras:
+  - id: Cam_01_Entry
+    source: 0                # USB webcam index (0 = default)
+    type: entry
+    line_y: 300              # Virtual line y-coordinate for crossing detection
+    fps_cap: 1               # Max frames per second for inference
+
+  - id: Cam_02_Stage
+    source: "videos/stage_feed.mp4"   # Dummy video file or synthetic feed
+    type: zone
+    zone_name: stage
+
+  - id: Cam_03_Food
+    source: "videos/food_feed.mp4"    # Dummy video file or synthetic feed
+    type: zone
+    zone_name: food_court
+
+capture:
+  queue_max_size: 30         # Max frames in the thread-safe queue
+  reconnect_delay_s: 5       # Seconds to wait before reconnecting a failed feed

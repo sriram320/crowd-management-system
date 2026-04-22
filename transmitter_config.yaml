@@ -1,0 +1,11 @@
+# transmitter_config.yaml
+# Configuration for Phase 1 data transmitter (Step 1.5)
+
+transmitter:
+  endpoint: "http://localhost:8000/api/ingest"   # Layer 2 FastAPI server
+  interval_seconds: 3        # Push telemetry every 3 seconds
+  timeout_seconds: 5
+  retry:
+    max_retries: 3
+    backoff_base_seconds: 1
+    backoff_factor: 2

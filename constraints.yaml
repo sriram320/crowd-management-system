@@ -1,0 +1,21 @@
+# constraints.yaml
+# Threshold configuration for Phase 2 constraint engine (Step 2.3)
+
+thresholds:
+  entry_rate:
+    warning: 150        # entries per minute
+    critical: 200
+    emergency: 250
+
+  stage_density:
+    warning: 0.70
+    critical: 0.85
+    emergency: 0.95
+
+  food_court_density:
+    warning: 0.70
+    critical: 0.85
+    emergency: 0.95
+
+debounce:
+  min_interval_seconds: 30   # Minimum seconds between same-type alerts

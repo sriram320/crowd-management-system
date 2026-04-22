@@ -1,0 +1,371 @@
+{
+  "project": "Project Sentinel",
+  "version": "1.0",
+  "objective": "Build and demonstrate a 3-tier autonomous crowd and security management system using a local network environment.",
+  "architecture_overview": {
+    "layer_1": "Perception (Vision AI) — Multi-threaded computer vision pipeline",
+    "layer_2": "Orchestration (Agentic AI) — Central brain using LangGraph",
+    "layer_3": "Action & Web — Interactive command center with volunteer dispatch"
+  },
+  "phases": [
+    {
+      "phase_id": "P1",
+      "phase_name": "Layer 1 — Perception (Vision AI)",
+      "goal": "Establish the multi-threaded computer vision pipeline using 1 live webcam and 2 dummy feeds to prevent I/O blocking.",
+      "estimated_duration": "7–10 days",
+      "steps": [
+        {
+          "step_id": "1.1",
+          "title": "Core Capture System",
+          "description": "Implement multi-threaded Python/OpenCV script handling 3 inputs (1 live webcam + 2 simulated feeds). Each camera runs on its own thread to prevent I/O blocking.",
+          "technology": ["Python 3.10+", "OpenCV 4.x", "threading / concurrent.futures"],
+          "inputs": ["3 camera sources (1 USB webcam, 2 dummy video files or synthetic feeds)"],
+          "outputs": ["Decoded frames from each camera stream accessible via thread-safe queues"],
+          "deliverables": [
+            "capture_manager.py — multi-threaded capture engine",
+            "camera_config.yaml — camera source configuration"
+          ],
+          "acceptance_criteria": [
+            "All 3 feeds run concurrently without frame drops on the host machine",
+            "Graceful reconnection on dummy feed restart",
+            "Thread-safe frame queue with configurable max size"
+          ],
+          "dependencies": [],
+          "priority": "Critical"
+        },
+        {
+          "step_id": "1.2",
+          "title": "Entry Vision — YOLOv10 Line-Crossing",
+          "description": "Integrate YOLOv10 object detection on Cam_01_Entry with a virtual line-crossing algorithm. Optimise to process 1 frame per second to reduce CPU overhead.",
+          "technology": ["YOLOv10 (Ultralytics)", "OpenCV", "NumPy"],
+          "inputs": ["Decoded frames from Cam_01_Entry"],
+          "outputs": ["total_entered count", "rate_per_min metric"],
+          "deliverables": [
+            "entry_detector.py — YOLOv10 inference + line-crossing logic",
+            "yolov10n.pt — pre-trained model weights"
+          ],
+          "acceptance_criteria": [
+            "Detection runs at ≤1 FPS without exceeding 60% CPU on host",
+            "Line-crossing counter increments correctly for directional crossing",
+            "Supports configurable line position via YAML"
+          ],
+          "dependencies": ["1.1"],
+          "priority": "Critical"
+        },
+        {
+          "step_id": "1.3",
+          "title": "Zone Vision — Mock CSRNet Density",
+          "description": "Set up Cam_02_Stage and Cam_03_Food to run simulated CSRNet crowd density estimation. Use pre-computed or randomised density maps for demo purposes.",
+          "technology": ["Python", "NumPy", "OpenCV", "PyTorch (optional for real CSRNet)"],
+          "inputs": ["Decoded frames from Cam_02_Stage and Cam_03_Food"],
+          "outputs": ["density_score (float 0.0–1.0) per zone camera"],
+          "deliverables": [
+            "zone_density.py — simulated CSRNet density estimator",
+            "mock_density_profiles.json — pre-defined density curves for demo"
+          ],
+          "acceptance_criteria": [
+            "density_score fluctuates realistically between 0.0 and 1.0",
+            "Simulation can be switched to real CSRNet when GPU is available",
+            "Density values change over time following realistic crowd patterns"
+          ],
+          "dependencies": ["1.1"],
+          "priority": "High"
+        },
+        {
+          "step_id": "1.4",
+          "title": "Telemetry Pipeline — JSON Output Generation",
+          "description": "Generate structured JSON telemetry outputs for each camera and consolidate them into a unified telemetry stream.",
+          "technology": ["Python", "JSON"],
+          "inputs": ["Counts from Step 1.2", "Density scores from Step 1.3"],
+          "outputs": [
+            {
+              "type": "entry_telemetry",
+              "schema": {
+                "camera_id": "Cam_01_Entry",
+                "total_entered": "int",
+                "rate_per_min": "int"
+              }
+            },
+            {
+              "type": "zone_telemetry",
+              "schema": {
+                "camera_id": "Cam_02_Stage | Cam_03_Food",
+                "density_score": "float (0.0–1.0)"
+              }
+            }
+          ],
+          "deliverables": [
+            "telemetry_builder.py — JSON payload builder from detection outputs"
+          ],
+          "acceptance_criteria": [
+            "JSON conforms exactly to the defined schema",
+            "Timestamps are ISO 8601 with timezone",
+            "Payloads are validated before transmission"
+          ],
+          "dependencies": ["1.2", "1.3"],
+          "priority": "Critical"
+        },
+        {
+          "step_id": "1.5",
+          "title": "Data Transmission — REST/WebSocket Push",
+          "description": "Push telemetry data via REST or WebSockets every 3 seconds to the Layer 2 local server.",
+          "technology": ["Python", "requests / httpx", "websockets (optional)"],
+          "inputs": ["JSON payloads from Step 1.4"],
+          "outputs": ["HTTP POST / WebSocket messages to Layer 2 endpoint"],
+          "deliverables": [
+            "data_transmitter.py — async data push module with retry logic"
+          ],
+          "acceptance_criteria": [
+            "Data is pushed every 3 seconds ± 200ms",
+            "Failed transmissions are retried with exponential backoff",
+            "Connection health is logged"
+          ],
+          "dependencies": ["1.4"],
+          "priority": "Critical"
+        }
+      ]
+    },
+    {
+      "phase_id": "P2",
+      "phase_name": "Layer 2 — Orchestration (Agentic AI)",
+      "goal": "Build the central brain using LangGraph on a local server to evaluate incoming data and trigger actions.",
+      "estimated_duration": "5–7 days",
+      "steps": [
+        {
+          "step_id": "2.1",
+          "title": "Local Ingestion Server",
+          "description": "Set up a local FastAPI server to receive Layer 1 JSON payloads every 3 seconds via REST endpoints.",
+          "technology": ["Python", "FastAPI", "Uvicorn", "Pydantic"],
+          "inputs": ["JSON payloads from Layer 1"],
+          "outputs": ["Validated and parsed telemetry data stored in memory/state"],
+          "deliverables": [
+            "server.py — FastAPI app with /ingest endpoint",
+            "models.py — Pydantic schemas for telemetry validation"
+          ],
+          "acceptance_criteria": [
+            "Server accepts POST requests at /api/ingest",
+            "Invalid payloads return 422 with descriptive errors",
+            "Server handles concurrent requests from all 3 cameras"
+          ],
+          "dependencies": ["1.5"],
+          "priority": "Critical"
+        },
+        {
+          "step_id": "2.2",
+          "title": "State Management with LangGraph",
+          "description": "Use LangGraph to maintain and update the live Event State based on ingested JSON. The state graph tracks all camera metrics, historical trends, and alert conditions.",
+          "technology": ["Python", "LangGraph", "LangChain"],
+          "inputs": ["Validated telemetry from Step 2.1"],
+          "outputs": ["Updated Event State object with current metrics and history"],
+          "deliverables": [
+            "event_state.py — LangGraph state definition and graph",
+            "state_nodes.py — Individual node functions for state transitions"
+          ],
+          "acceptance_criteria": [
+            "State updates within 100ms of data ingestion",
+            "State contains rolling 5-minute history for each metric",
+            "State is queryable via internal API"
+          ],
+          "dependencies": ["2.1"],
+          "priority": "Critical"
+        },
+        {
+          "step_id": "2.3",
+          "title": "Constraint Logic & Threshold Evaluation",
+          "description": "Program evaluation thresholds that assess the current Event State and determine if any constraints are breached (e.g., stage density > 0.85, entry rate > 200/min).",
+          "technology": ["Python", "LangGraph conditional edges"],
+          "inputs": ["Current Event State"],
+          "outputs": ["Alert objects with severity, zone, and recommended action"],
+          "deliverables": [
+            "constraint_engine.py — threshold definitions and evaluation logic",
+            "alert_schema.py — alert data models"
+          ],
+          "acceptance_criteria": [
+            "Configurable thresholds via YAML/JSON config file",
+            "Supports WARNING, CRITICAL, and EMERGENCY severity levels",
+            "Debounce logic prevents alert flooding (min 30s between same-type alerts)"
+          ],
+          "dependencies": ["2.2"],
+          "priority": "Critical"
+        },
+        {
+          "step_id": "2.4",
+          "title": "Webhook Dispatch to Layer 3",
+          "description": "Execute HTTP POST webhooks to Layer 3 whenever a constraint is breached. Include alert details, affected zone, and recommended action.",
+          "technology": ["Python", "httpx / aiohttp"],
+          "inputs": ["Alert objects from Step 2.3"],
+          "outputs": ["HTTP POST to Layer 3 webhook endpoint"],
+          "deliverables": [
+            "webhook_dispatcher.py — async webhook sender with retry",
+            "webhook_config.yaml — endpoint and retry configuration"
+          ],
+          "acceptance_criteria": [
+            "Webhooks delivered within 500ms of alert generation",
+            "Supports configurable retry policy (3 retries, exponential backoff)",
+            "Delivery status is logged and queryable"
+          ],
+          "dependencies": ["2.3"],
+          "priority": "High"
+        }
+      ]
+    },
+    {
+      "phase_id": "P3",
+      "phase_name": "Layer 3 — Action & Web Integration",
+      "goal": "Develop the interactive command center and simulated volunteer dispatch dashboard.",
+      "estimated_duration": "7–10 days",
+      "steps": [
+        {
+          "step_id": "3.1",
+          "title": "Full-Stack Setup",
+          "description": "Initialize the web platform using Node.js backend with Express, a database (SQLite/PostgreSQL), and a React frontend.",
+          "technology": ["Node.js", "Express.js", "React 18+", "Vite", "SQLite / PostgreSQL", "Prisma ORM"],
+          "inputs": [],
+          "outputs": ["Running full-stack web application scaffold"],
+          "deliverables": [
+            "server/ — Express.js API server",
+            "client/ — React frontend with Vite",
+            "prisma/schema.prisma — database schema",
+            "docker-compose.yml (optional) — containerized setup"
+          ],
+          "acceptance_criteria": [
+            "Frontend loads at localhost:5173",
+            "Backend API responds at localhost:3001",
+            "Database migrations run cleanly"
+          ],
+          "dependencies": [],
+          "priority": "Critical"
+        },
+        {
+          "step_id": "3.2",
+          "title": "Live 2D SVG Venue Map",
+          "description": "Embed an interactive 2D SVG venue map into the dashboard showing zones (Entry, Stage, Food Court), real-time density overlays, and alert indicators.",
+          "technology": ["React", "SVG", "D3.js (optional)", "CSS animations"],
+          "inputs": ["Venue layout definition"],
+          "outputs": ["Interactive SVG map component with real-time updates"],
+          "deliverables": [
+            "VenueMap.jsx — SVG map React component",
+            "venue_layout.json — zone coordinate definitions",
+            "MapOverlay.jsx — density heat overlay component"
+          ],
+          "acceptance_criteria": [
+            "Map renders all defined zones with labels",
+            "Density overlays update in real-time via WebSocket",
+            "Zones change colour based on density thresholds (green/yellow/red)"
+          ],
+          "dependencies": ["3.1"],
+          "priority": "High"
+        },
+        {
+          "step_id": "3.3",
+          "title": "Volunteer GPS Simulation",
+          "description": "Create a script to simulate volunteer HTML5 GPS coordinates and plot them as moving dots on the 2D SVG venue map. Volunteers move realistically within the venue bounds.",
+          "technology": ["Node.js / Python", "WebSocket", "React SVG"],
+          "inputs": ["Venue bounds", "Number of volunteers"],
+          "outputs": ["Real-time volunteer position updates on map"],
+          "deliverables": [
+            "volunteer_simulator.py — GPS coordinate generator",
+            "VolunteerDots.jsx — animated volunteer markers on map",
+            "volunteer_config.json — volunteer profiles and initial positions"
+          ],
+          "acceptance_criteria": [
+            "At least 8 simulated volunteers move smoothly on the map",
+            "Positions update every 2 seconds",
+            "Volunteers respect venue boundaries"
+          ],
+          "dependencies": ["3.2"],
+          "priority": "High"
+        },
+        {
+          "step_id": "3.4",
+          "title": "Automated Webhook Receiver",
+          "description": "Build the webhook receiver endpoint on the Layer 3 server to catch alerts from Layer 2 and store them in the database.",
+          "technology": ["Node.js", "Express.js", "Prisma"],
+          "inputs": ["HTTP POST webhooks from Layer 2"],
+          "outputs": ["Stored alerts in database", "Real-time alert broadcast to frontend via WebSocket"],
+          "deliverables": [
+            "webhookController.js — Express route handler for incoming alerts",
+            "AlertPanel.jsx — real-time alert display component"
+          ],
+          "acceptance_criteria": [
+            "Alerts appear on dashboard within 1 second of webhook receipt",
+            "Alert history is persisted in database",
+            "Acknowledging an alert updates its status"
+          ],
+          "dependencies": ["3.1", "2.4"],
+          "priority": "Critical"
+        },
+        {
+          "step_id": "3.5",
+          "title": "Autonomous Task Assignment",
+          "description": "Autonomously generate tasks from alerts and assign them to the physically closest available volunteer using Euclidean distance on the SVG map coordinates.",
+          "technology": ["Node.js", "Express.js", "Algorithm (nearest-neighbour)"],
+          "inputs": ["Active alert", "Current volunteer positions"],
+          "outputs": ["Task assigned to nearest available volunteer"],
+          "deliverables": [
+            "taskEngine.js — task generation and assignment logic",
+            "TaskBoard.jsx — task list with volunteer assignment display",
+            "proximity_algorithm.js — nearest volunteer calculation"
+          ],
+          "acceptance_criteria": [
+            "Tasks are auto-created within 2 seconds of alert",
+            "Closest available volunteer is assigned (not already on a task)",
+            "Assigned volunteer dot changes colour on map",
+            "Task completion flow updates volunteer availability"
+          ],
+          "dependencies": ["3.3", "3.4"],
+          "priority": "Critical"
+        }
+      ]
+    }
+  ],
+  "integration_milestones": [
+    {
+      "milestone": "M1 — Layer 1 End-to-End",
+      "criteria": "All 3 cameras stream, detections run, and JSON telemetry is pushed to Layer 2 every 3 seconds.",
+      "target_day": "Day 10"
+    },
+    {
+      "milestone": "M2 — Layer 2 Alert Pipeline",
+      "criteria": "Layer 2 ingests data, evaluates constraints, and fires webhooks to Layer 3 on threshold breach.",
+      "target_day": "Day 17"
+    },
+    {
+      "milestone": "M3 — Full System Demo",
+      "criteria": "End-to-end: camera → detection → telemetry → orchestration → alert → dashboard → volunteer dispatch.",
+      "target_day": "Day 25"
+    }
+  ],
+  "risk_register": [
+    {
+      "risk": "CPU overload from YOLOv10 inference on entry camera",
+      "mitigation": "Cap inference to 1 FPS; use YOLOv10-nano variant; skip frames",
+      "impact": "High",
+      "likelihood": "Medium"
+    },
+    {
+      "risk": "Network latency between layers on local WiFi",
+      "mitigation": "Use localhost/loopback; fall back to in-process communication",
+      "impact": "Medium",
+      "likelihood": "Low"
+    },
+    {
+      "risk": "LangGraph complexity for demo scope",
+      "mitigation": "Start with simple conditional graph; add advanced nodes incrementally",
+      "impact": "Medium",
+      "likelihood": "Medium"
+    },
+    {
+      "risk": "WebSocket disconnections between layers",
+      "mitigation": "Implement heartbeat and auto-reconnect with exponential backoff",
+      "impact": "High",
+      "likelihood": "Medium"
+    }
+  ],
+  "team_roles": [
+    "Vision AI Engineer — Phase 1 (Perception pipeline)",
+    "Backend / AI Engineer — Phase 2 (LangGraph orchestration)",
+    "Full-Stack Developer — Phase 3 (Web dashboard and dispatch)",
+    "Integration Lead — Cross-layer testing and demo coordination"
+  ]
+}

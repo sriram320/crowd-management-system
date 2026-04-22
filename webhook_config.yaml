@@ -1,0 +1,10 @@
+# webhook_config.yaml
+# Configuration for Phase 2 webhook dispatcher (Step 2.4)
+
+webhook:
+  endpoint: "http://localhost:5000/api/alert"   # Layer 3 backend
+  timeout_seconds: 5
+  retry:
+    max_retries: 3
+    backoff_base_seconds: 1     # Exponential backoff: 1s, 2s, 4s
+    backoff_factor: 2
