@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentinel | Command Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card-bg: #161b22;
+            --accent: #58a6ff;
+            --danger: #f85149;
+            --success: #3fb950;
+            --warning: #d29922;
+            --text-main: #c9d1d9;
+            --text-dim: #8b949e;
+            --border: #30363d;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Outfit', sans-serif; 
+            background: var(--bg); 
+            color: var(--text-main);
+            overflow-x: hidden;
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            background: var(--card-bg);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--accent);
+        }
+
+        .logo span { color: white; }
+
+        /* Main Content */
+        .main {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .card-header {
+            padding: 0.75rem 1rem;
+            background: rgba(255,255,255,0.03);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .feed-container {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .feed-container img {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .badge-live { background: var(--danger); color: white; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+
+        /* Volunteer List */
+        .vol-list { margin-top: 1rem; }
+        .vol-item {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+        .vol-item:last-child { border: none; }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        .status-available { background: var(--success); }
+        .status-deployed { background: var(--warning); }
+        .status-off { background: var(--text-dim); }
+
+        /* Form Controls */
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.4rem; }
+        select, input, button {
+            width: 100%;
+            padding: 0.6rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: #0d1117;
+            color: white;
+            font-family: inherit;
+            font-size: 0.85rem;
+        }
+        button {
+            background: var(--accent);
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: opacity 0.2s;
+            margin-top: 0.5rem;
+        }
+        button:hover { opacity: 0.8; }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: 500;
+            margin: 1.5rem 0 1rem 0;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #heatmap3d { width: 100%; border-radius: 8px; }
+
+        .stat-card {
+            background: rgba(255,255,255,0.03);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 0.8rem;
+            border-left: 4px solid var(--accent);
+        }
+        .stat-label { font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; }
+        .stat-value { font-size: 1.2rem; font-weight: 600; margin: 4px 0; }
+        .stat-density { font-size: 0.8rem; font-weight: 500; }
+        .density-safe { color: var(--success); }
+        .density-warning { color: var(--warning); }
+        .density-critical { color: var(--danger); }
+
+        .vol-list { display: flex; flex-direction: column; gap: 8px; }
+        .vol-item {
+            background: rgba(255,255,255,0.03);
+            border-radius: 6px;
+            padding: 10px 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .vol-info { display: flex; justify-content: space-between; align-items: center; }
+        .vol-name { font-weight: 500; font-size: 0.85rem; }
+        .vol-status { font-size: 0.7rem; font-weight: 600; padding: 2px 6px; border-radius: 4px; }
+        .vol-status.available { color: var(--success); background: rgba(63, 185, 80, 0.15); }
+        .vol-status.deployed { color: var(--accent); background: rgba(56, 139, 253, 0.15); }
+        .vol-task { font-size: 0.65rem; color: var(--text-dim); margin-top: 4px; font-style: italic; }
+
+        .resolve-btn {
+            background: rgba(63, 185, 80, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+            padding: 2px 8px;
+            font-size: 0.65rem;
+            width: auto;
+            margin-top: 0;
+            border-radius: 4px;
+        }
+        .resolve-btn:hover { background: var(--success); color: white; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span>SENTINEL</span>
+        </div>
+
+        <div class="section-title">Zone Monitor</div>
+        <div id="zoneMonitor">
+            <div class="stat-card" style="border-left-color: var(--accent)">
+                <div class="stat-label">Cam_01_Entry</div>
+                <div class="stat-value" id="sideEntryCount">0</div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div class="stat-density" id="sideEntryDensity">Loading...</div>
+                    <button class="resolve-btn" onclick="resolve('Cam_01_Entry')">RESOLVE</button>
+                </div>
+            </div>
+            <div class="stat-card" style="border-left-color: var(--warning)">
+                <div class="stat-label">Cam_02_Stage</div>
+                <div class="stat-value" id="sideStageCount">0</div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div class="stat-density" id="sideStageDensity">Loading...</div>
+                    <button class="resolve-btn" onclick="resolve('Cam_02_Stage')">RESOLVE</button>
+                </div>
+            </div>
+            <div class="stat-card" style="border-left-color: var(--danger)">
+                <div class="stat-label">Cam_03_Food</div>
+                <div class="stat-value" id="sideFoodCount">0</div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div class="stat-density" id="sideFoodDensity">Loading...</div>
+                    <button class="resolve-btn" onclick="resolve('Cam_03_Food')">RESOLVE</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-title">Manual Dispatch</div>
+        <div class="form-group">
+            <label>Target Zone</label>
+            <select id="zoneSelect">
+                <option value="1">Cam_01_Entry</option>
+                <option value="2">Cam_02_Stage</option>
+                <option value="3">Cam_03_Food</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Select Volunteer</label>
+            <select id="volSelect">
+                <option value="">Auto-assign best available</option>
+                <!-- Populated via JS -->
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Instruction</label>
+            <input type="text" id="taskInput" placeholder="e.g. Manage front crowd">
+        </div>
+        <button onclick="dispatch()">Assign Volunteer</button>
+
+        <div class="section-title">Volunteer Status</div>
+        <div class="vol-list" id="volunteerList">
+            <!-- Populated via JS -->
+        </div>
+
+        <div class="section-title">Alert Thresholds</div>
+        <div class="form-group">
+            <label>Warning Level (people)</label>
+            <input type="number" id="warnThresh" value="5" min="1">
+        </div>
+        <div class="form-group">
+            <label>Critical Level (people)</label>
+            <input type="number" id="critThresh" value="15" min="1">
+        </div>
+        <button onclick="updateThresholds()">Update Sensitivity</button>
+    </div>
+
+    <div class="main">
+        <div class="grid">
+            <div class="card">
+                <div class="card-header">
+                    <span>Cam_01_Entry</span>
+                    <span id="entryCount" style="margin-left: 10px; color: var(--accent)">Entries: 0</span>
+                    <span id="entryRate" style="margin-left: 10px; color: var(--success); font-size: 0.8rem;">Rate: 0/min</span>
+                    <span class="badge badge-live">Live</span>
+                </div>
+                <div class="feed-container">
+                    <img src="/video/webcam" alt="Entry Feed">
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <span>Cam_02_Stage (Heatmap Overlay)</span>
+                    <span id="stageCount" style="margin-left: 10px; color: var(--accent)">People: 0</span>
+                    <span class="badge badge-live">Live</span>
+                </div>
+                <div class="feed-container">
+                    <img src="/video/stage" alt="Stage Feed">
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <span>Cam_03_Food (Heatmap Overlay)</span>
+                    <span id="foodCount" style="margin-left: 10px; color: var(--accent)">People: 0</span>
+                    <span class="badge badge-live">Live</span>
+                </div>
+                <div class="feed-container">
+                    <img src="/video/food" alt="Food Feed">
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        async function fetchVolunteers() {
+            try {
+                const res = await fetch('/api/volunteers');
+                const vols = await res.json();
+                
+                // Update Status List
+                const list = document.getElementById('volunteerList');
+                list.innerHTML = vols.map(v => `
+                    <div class="vol-item">
+                        <div class="vol-info">
+                            <div class="vol-name">${v.name}</div>
+                            <div class="vol-status ${v.status}">${v.status.toUpperCase()} ${v.zone_name ? ' @ ' + v.zone_name : ''}</div>
+                        </div>
+                        ${v.status === 'deployed' ? `<div class="vol-task">Task: ${v.task || 'General assistance'}</div>` : ''}
+                    </div>
+                `).join('');
+
+                // Update Dispatch Dropdown
+                const sel = document.getElementById('volSelect');
+                const currentVal = sel.value;
+                sel.innerHTML = '<option value="">Auto-assign best available</option>' + 
+                    vols.filter(v => v.status === 'available').map(v => 
+                        `<option value="${v.id}">${v.name}</option>`
+                    ).join('');
+                sel.value = currentVal;
+            } catch (e) { console.error('Failed to fetch volunteers', e); }
+        }
+
+        async function dispatch() {
+            const zone_id = document.getElementById('zoneSelect').value;
+            const zone_name = document.getElementById('zoneSelect').options[document.getElementById('zoneSelect').selectedIndex].text;
+            const task = document.getElementById('taskInput').value || 'Manage crowd';
+            const vol_id = document.getElementById('volSelect').value;
+
+            try {
+                const res = await fetch('/api/assign', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        zone_id: parseInt(zone_id), 
+                        zone_name, 
+                        task,
+                        volunteer_id: vol_id ? parseInt(vol_id) : null
+                    })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    alert(`Dispatched ${data.volunteer_name} to ${zone_name}`);
+                    fetchVolunteers();
+                } else {
+                    alert(data.detail || 'Dispatch failed');
+                }
+            } catch (e) { alert('Network error'); }
+        }
+
+        async function updateThresholds() {
+            const warn = parseInt(document.getElementById('warnThresh').value);
+            const crit = parseInt(document.getElementById('critThresh').value);
+            try {
+                await fetch('/api/thresholds', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ warning: warn, critical: crit })
+                });
+                alert('Thresholds updated successfully');
+            } catch (e) { alert('Failed to update thresholds'); }
+        }
+
+        async function resolve(camId) {
+            try {
+                const res = await fetch(`/api/resolve/${camId}`, { method: 'POST' });
+                const data = await res.json();
+                if (data.ok) {
+                    console.log(`Zone ${camId} resolved.`);
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        // Refresh loop
+        setInterval(fetchVolunteers, 3000);
+        setInterval(async () => {
+            try {
+                const res = await fetch('/counts');
+                const data = await res.json();
+                
+                // Update Main Grid
+                document.getElementById('entryCount').innerText = 'Entries: ' + data.webcam;
+                document.getElementById('entryRate').innerText = 'Rate: ' + data.rate + '/min';
+                document.getElementById('stageCount').innerText = 'People: ' + data.stage;
+                document.getElementById('foodCount').innerText = 'People: ' + data.food;
+
+                // Update Sidebar
+                document.getElementById('sideEntryCount').innerText = data.webcam + ' total';
+                document.getElementById('sideStageCount').innerText = data.stage + ' people';
+                document.getElementById('sideFoodCount').innerText = data.food + ' people';
+
+                const warn = parseInt(document.getElementById('warnThresh').value);
+                const crit = parseInt(document.getElementById('critThresh').value);
+
+                const getDensity = (count) => {
+                    if (count >= crit) return { label: 'CRITICAL', class: 'density-critical' };
+                    if (count >= warn) return { label: 'WARNING', class: 'density-warning' };
+                    return { label: 'SAFE', class: 'density-safe' };
+                };
+
+                const entryD = getDensity(data.webcam);
+                const stageD = getDensity(data.stage);
+                const foodD = getDensity(data.food);
+
+                document.getElementById('sideEntryDensity').innerText = entryD.label;
+                document.getElementById('sideEntryDensity').className = 'stat-density ' + entryD.class;
+                
+                document.getElementById('sideStageDensity').innerText = stageD.label;
+                document.getElementById('sideStageDensity').className = 'stat-density ' + stageD.class;
+
+                document.getElementById('sideFoodDensity').innerText = foodD.label;
+                document.getElementById('sideFoodDensity').className = 'stat-density ' + foodD.class;
+
+            } catch (e) {}
+        }, 1000);
+
+        fetchVolunteers();
+    </script>
+</body>
+</html>

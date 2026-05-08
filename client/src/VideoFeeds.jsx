@@ -28,7 +28,9 @@ function VideoFeeds({ activeCamera, onClose }) {
         <div className="video-modal-container">
             <div className="video-modal-header">
                 <h3>
-                    {activeCamera === 'webcam' ? 'Entry Gate (Webcam)' : 'Stage Feed (AI Analysis)'}
+                    {activeCamera === 'webcam' ? 'Entry Gate (Live)' : 
+                     activeCamera === 'stage' ? 'Stage Feed (Heatmap)' : 
+                     'Food Zone (Heatmap)'}
                 </h3>
                 <button className="close-btn" onClick={onClose}>&times;</button>
             </div>
@@ -50,7 +52,8 @@ function VideoFeeds({ activeCamera, onClose }) {
                     </>
                 ) : (
                     <div className="video-placeholder">
-                        <p>Connecting to Source...</p>
+                        <div className="spinner"></div>
+                        <p>Connecting to Stream...</p>
                     </div>
                 )}
             </div>

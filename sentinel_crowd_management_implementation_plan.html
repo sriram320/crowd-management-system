@@ -1,0 +1,475 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.plan { padding: 1.5rem 0; }
+.hero { margin-bottom: 2rem; }
+.hero h1 { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+.hero p { font-size: 14px; color: var(--color-text-secondary); margin-top: 6px; line-height: 1.6; }
+.phase-nav { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.phase-btn { padding: 6px 14px; font-size: 13px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: transparent; color: var(--color-text-secondary); cursor: pointer; transition: all .15s; }
+.phase-btn.active { background: var(--color-background-info); color: var(--color-text-info); border-color: var(--color-border-info); font-weight: 500; }
+.phase-btn:hover:not(.active) { background: var(--color-background-secondary); }
+.phase { display: none; }
+.phase.active { display: block; }
+.section-title { font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.section-sub { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 1.25rem; line-height: 1.6; }
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.card-title { font-size: 15px; font-weight: 500; color: var(--color-text-primary); display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
+.badge-blue { background: var(--color-background-info); color: var(--color-text-info); }
+.badge-green { background: var(--color-background-success); color: var(--color-text-success); }
+.badge-amber { background: var(--color-background-warning); color: var(--color-text-warning); }
+.badge-red { background: var(--color-background-danger); color: var(--color-text-danger); }
+.card p { font-size: 13px; color: var(--color-text-secondary); line-height: 1.7; margin-bottom: 8px; }
+.card p:last-child { margin-bottom: 0; }
+pre { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px 14px; font-size: 12px; font-family: var(--font-mono); overflow-x: auto; line-height: 1.6; color: var(--color-text-primary); margin: 8px 0; white-space: pre; }
+.steps { counter-reset: step; }
+.step { display: flex; gap: 12px; margin-bottom: 12px; align-items: flex-start; }
+.step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--color-background-info); color: var(--color-text-info); font-size: 12px; font-weight: 500; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+.step-body { flex: 1; }
+.step-body strong { font-size: 13px; font-weight: 500; color: var(--color-text-primary); display: block; margin-bottom: 3px; }
+.step-body span { font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; }
+.arch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; }
+.arch-box { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 12px; }
+.arch-box .label { font-size: 12px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 3px; }
+.arch-box .sub { font-size: 11px; color: var(--color-text-secondary); line-height: 1.5; }
+.divider { border: none; border-top: 0.5px solid var(--color-border-tertiary); margin: 1.25rem 0; }
+.tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.tag { font-size: 11px; padding: 3px 8px; border-radius: 4px; background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); font-family: var(--font-mono); }
+.warn-box { background: var(--color-background-warning); border: 0.5px solid var(--color-border-warning); border-radius: var(--border-radius-md); padding: 10px 12px; margin: 8px 0; font-size: 13px; color: var(--color-text-warning); line-height: 1.6; }
+.info-box { background: var(--color-background-info); border: 0.5px solid var(--color-border-info); border-radius: var(--border-radius-md); padding: 10px 12px; margin: 8px 0; font-size: 13px; color: var(--color-text-info); line-height: 1.6; }
+.success-box { background: var(--color-background-success); border: 0.5px solid var(--color-border-success); border-radius: var(--border-radius-md); padding: 10px 12px; margin: 8px 0; font-size: 13px; color: var(--color-text-success); line-height: 1.6; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 500px) { .two-col { grid-template-columns: 1fr; } }
+.timeline { position: relative; padding-left: 20px; border-left: 1.5px solid var(--color-border-secondary); }
+.tl-item { position: relative; margin-bottom: 1.25rem; }
+.tl-dot { position: absolute; left: -26px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-text-info); }
+.tl-item h4 { font-size: 14px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.tl-item p { font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; }
+</style>
+
+<div class="plan">
+  <div class="hero">
+    <h1>Sentinel — Crowd Management System</h1>
+    <p>Implementation plan covering heatmaps, volunteer dispatch, and AWS SNS-based alerting. Select a phase below to explore each area.</p>
+  </div>
+
+  <div class="phase-nav">
+    <button class="phase-btn active" onclick="show('p1',this)">Phase 1 · Heatmaps</button>
+    <button class="phase-btn" onclick="show('p2',this)">Phase 2 · Volunteer System</button>
+    <button class="phase-btn" onclick="show('p3',this)">Phase 3 · AWS SNS Alerts</button>
+    <button class="phase-btn" onclick="show('p4',this)">Phase 4 · Architecture & Roadmap</button>
+  </div>
+
+  <!-- PHASE 1: HEATMAPS -->
+  <div id="p1" class="phase active">
+    <div class="section-title">Crowd Heatmap Engine</div>
+    <p class="section-sub">Generate real-time 2D density heatmaps from detected bounding boxes, plus a 3D surface view that visualises crowd pressure across zones.</p>
+
+    <div class="card">
+      <div class="card-title"><span class="badge badge-blue">2D Heatmap</span> Accumulating density from detection bounding boxes</div>
+      <p>Each time YOLO (or your detector) fires, project every detected person's foot-point (bottom-centre of bounding box) onto a blank canvas. Accumulate these points into a NumPy grid and apply a Gaussian kernel to create a smooth density field, then overlay it on the camera frame with a colour-map.</p>
+      <div class="tag-row"><span class="tag">opencv-python</span><span class="tag">numpy</span><span class="tag">scipy.ndimage</span><span class="tag">matplotlib</span></div>
+<pre>import cv2, numpy as np
+from scipy.ndimage import gaussian_filter
+
+class HeatmapTracker:
+    def __init__(self, frame_w, frame_h, decay=0.95):
+        self.w, self.h = frame_w, frame_h
+        self.decay = decay
+        self.grid = np.zeros((frame_h, frame_w), dtype=np.float32)
+
+    def update(self, detections):
+        # decay old heat so movement shows
+        self.grid *= self.decay
+        for (x1,y1,x2,y2) in detections:
+            cx = int((x1 + x2) / 2)
+            cy = int(y2)          # foot-point
+            cx = np.clip(cx, 0, self.w-1)
+            cy = np.clip(cy, 0, self.h-1)
+            self.grid[cy, cx] += 1.0
+
+    def get_overlay(self, alpha=0.5):
+        smoothed = gaussian_filter(self.grid, sigma=25)
+        norm = cv2.normalize(smoothed, None, 0, 255, cv2.NORM_MINMAX)
+        heat_uint8 = norm.astype(np.uint8)
+        colored = cv2.applyColorMap(heat_uint8, cv2.COLORMAP_JET)
+        return colored, alpha</pre>
+      <p>In your main loop call <code>tracker.update(boxes)</code> then blend the overlay onto your frame with <code>cv2.addWeighted</code>. The <code>decay</code> factor (0.95) makes old positions fade so you see live movement rather than history buildup.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="badge badge-blue">3D View</span> Surface plot of crowd pressure per zone</div>
+      <p>Divide the frame into a grid of zones (e.g. 16×12) and count detections per cell. Render this as a 3D surface using matplotlib's <code>plot_surface</code>. This gives organisers an instant sense of which areas are "peaking". Refresh every N seconds and save as a PNG to serve on the dashboard.</p>
+<pre>import matplotlib.pyplot as plt
+from mpl_toolkits.mplot3d import Axes3D
+import numpy as np
+
+ZONE_COLS, ZONE_ROWS = 16, 12
+
+def render_3d_heatmap(density_grid, save_path="heatmap_3d.png"):
+    fig = plt.figure(figsize=(10,6), facecolor='#0d1117')
+    ax = fig.add_subplot(111, projection='3d')
+    ax.set_facecolor('#0d1117')
+
+    X = np.arange(0, ZONE_COLS)
+    Y = np.arange(0, ZONE_ROWS)
+    X, Y = np.meshgrid(X, Y)
+
+    surf = ax.plot_surface(X, Y, density_grid,
+                           cmap='hot', edgecolor='none',
+                           alpha=0.9)
+    ax.set_xlabel('X Zone')
+    ax.set_ylabel('Y Zone')
+    ax.set_zlabel('Person Count')
+    ax.set_title('Crowd Density Surface', color='white')
+    fig.colorbar(surf, ax=ax, shrink=0.4)
+    plt.tight_layout()
+    plt.savefig(save_path, dpi=120, bbox_inches='tight')
+    plt.close(fig)
+
+def get_zone_grid(detections, frame_w, frame_h):
+    grid = np.zeros((ZONE_ROWS, ZONE_COLS))
+    for (x1,y1,x2,y2) in detections:
+        cx = int((x1+x2)/2 / frame_w * ZONE_COLS)
+        cy = int(y2 / frame_h * ZONE_ROWS)
+        cx = min(cx, ZONE_COLS-1)
+        cy = min(cy, ZONE_ROWS-1)
+        grid[cy, cx] += 1
+    return grid</pre>
+      <div class="info-box">Tip: call <code>render_3d_heatmap</code> every 5 seconds in a background thread so the main detection loop never blocks. Serve the saved PNG via Flask's <code>/heatmap.png</code> endpoint.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="badge badge-amber">Zone Density Score</span> Threshold logic for alerting</div>
+      <p>Each zone gets a simple score: <code>count / max_capacity</code>. Zones above 0.7 (70% capacity) are flagged as crowded. This score feeds directly into the SNS alert trigger in Phase 3.</p>
+<pre>def compute_zone_scores(grid, max_per_zone=20):
+    scores = grid / max_per_zone           # 0.0 → 1.0+
+    crowded_zones = np.argwhere(scores > 0.7)
+    hottest_zone = np.unravel_index(np.argmax(scores), scores.shape)
+    hottest_score = scores[hottest_zone]
+    return scores, crowded_zones, hottest_zone, hottest_score</pre>
+    </div>
+  </div>
+
+  <!-- PHASE 2: VOLUNTEER SYSTEM -->
+  <div id="p2" class="phase">
+    <div class="section-title">Volunteer Management Infrastructure</div>
+    <p class="section-sub">A lightweight SQLite-backed system to register volunteers, assign them to zones, broadcast task messages, and track their acknowledgements.</p>
+
+    <div class="card">
+      <div class="card-title"><span class="badge badge-green">Data Model</span> Volunteers, Zones, Assignments</div>
+      <p>Three tables: <code>volunteers</code> (id, name, phone/email, status), <code>zones</code> (id, name, x1,y1,x2,y2 in frame coords), and <code>assignments</code> (volunteer_id, zone_id, task, assigned_at, acknowledged). Keep it SQLite for simplicity — swap to Postgres later if you scale.</p>
+<pre>import sqlite3, datetime
+
+def init_db(path="sentinel.db"):
+    db = sqlite3.connect(path)
+    db.executescript("""
+    CREATE TABLE IF NOT EXISTS volunteers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT,
+        phone TEXT,
+        status TEXT DEFAULT 'available'  -- available | deployed | off
+    );
+    CREATE TABLE IF NOT EXISTS zones (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        col INTEGER, row INTEGER         -- grid coords
+    );
+    CREATE TABLE IF NOT EXISTS assignments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        volunteer_id INTEGER REFERENCES volunteers(id),
+        zone_id INTEGER REFERENCES zones(id),
+        task TEXT,
+        assigned_at TEXT,
+        acknowledged INTEGER DEFAULT 0
+    );
+    """)
+    db.commit()
+    return db</pre>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="badge badge-green">Assignment Logic</span> Auto-dispatch nearest available volunteer</div>
+      <p>When a zone crosses the density threshold, find the nearest available volunteer (by zone proximity) and create an assignment. Mark the volunteer as deployed so they aren't double-assigned.</p>
+<pre>def assign_volunteer(db, zone_id, zone_name, task_msg):
+    cur = db.execute(
+        "SELECT id, name FROM volunteers WHERE status='available' LIMIT 1"
+    )
+    volunteer = cur.fetchone()
+    if not volunteer:
+        return None   # no one available — triggers SNS escalation
+
+    vol_id, vol_name = volunteer
+    now = datetime.datetime.utcnow().isoformat()
+
+    db.execute("""
+        INSERT INTO assignments (volunteer_id, zone_id, task, assigned_at)
+        VALUES (?, ?, ?, ?)
+    """, (vol_id, zone_id, task_msg, now))
+
+    db.execute(
+        "UPDATE volunteers SET status='deployed' WHERE id=?", (vol_id,)
+    )
+    db.commit()
+    return vol_id, vol_name
+
+def acknowledge_task(db, assignment_id):
+    db.execute("UPDATE assignments SET acknowledged=1 WHERE id=?",
+               (assignment_id,))
+    # find volunteer and mark available again
+    cur = db.execute(
+        "SELECT volunteer_id FROM assignments WHERE id=?", (assignment_id,)
+    )
+    vol_id = cur.fetchone()[0]
+    db.execute("UPDATE volunteers SET status='available' WHERE id=?", (vol_id,))
+    db.commit()</pre>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="badge badge-green">Flask API</span> Organiser dashboard endpoints</div>
+      <p>A minimal REST API so a browser dashboard can show live assignments, let organisers manually deploy volunteers, and volunteers can confirm tasks from their phone.</p>
+<pre>from flask import Flask, jsonify, request
+app = Flask(__name__)
+
+@app.route('/volunteers', methods=['GET'])
+def list_volunteers():
+    rows = db.execute("SELECT * FROM volunteers").fetchall()
+    return jsonify([dict(zip(['id','name','email','phone','status'],r))
+                    for r in rows])
+
+@app.route('/assign', methods=['POST'])
+def manual_assign():
+    data = request.json
+    result = assign_volunteer(db,
+        data['zone_id'], data['zone_name'], data['task'])
+    if result:
+        vol_id, vol_name = result
+        send_volunteer_sms_or_email(vol_id, vol_name, data['task'])
+        return jsonify({'assigned': vol_name})
+    return jsonify({'error': 'No volunteers available'}), 409
+
+@app.route('/ack/<int:assignment_id>', methods=['POST'])
+def ack(assignment_id):
+    acknowledge_task(db, assignment_id)
+    return jsonify({'ok': True})</pre>
+      <div class="success-box">Serve this alongside your detection loop. The dashboard polls <code>/volunteers</code> every few seconds to show live status. Volunteers open a simple mobile link to hit <code>/ack/:id</code>.</div>
+    </div>
+  </div>
+
+  <!-- PHASE 3: AWS SNS -->
+  <div id="p3" class="phase">
+    <div class="section-title">AWS SNS Alert Infrastructure</div>
+    <p class="section-sub">One-time AWS setup, then a Python module that fires email broadcasts to all confirmed subscribers whenever crowd density spikes or no volunteers are available.</p>
+
+    <div class="card">
+      <div class="card-title"><span class="badge badge-red">AWS Setup</span> One-time console steps (5 minutes)</div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div class="step-body"><strong>Create a Standard Topic</strong><span>In the AWS Console → SNS → Topics → Create topic. Choose <strong>Standard</strong>. Name it <code>sentinel-dispatch-alerts</code>. Leave everything else default. Copy the Topic ARN — you'll need it in your code.</span></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><strong>Add email subscribers</strong><span>In your new topic → Create subscription → Protocol: <strong>Email</strong> → enter the organiser's email. Repeat for every team member. AWS immediately sends each address a confirmation email.</span></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><strong>Everyone clicks "Confirm subscription"</strong><span>Until confirmed, SNS will not deliver to that address. Takes 30 seconds per person. No cost for unconfirmed subscriptions.</span></div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-body"><strong>Create an IAM user with SNS publish permission</strong><span>IAM → Users → Add user → Attach policy: <code>AmazonSNSFullAccess</code> (or a minimal custom policy with only <code>sns:Publish</code>). Download the Access Key ID and Secret. Store them as environment variables — never commit them.</span></div></div>
+        <div class="step"><div class="step-num">5</div><div class="step-body"><strong>Set environment variables</strong><span>Export <code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>, <code>AWS_DEFAULT_REGION</code> (e.g. <code>ap-south-1</code> for Mumbai), and <code>SNS_TOPIC_ARN</code>. Use a <code>.env</code> file with <code>python-dotenv</code>.</span></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="badge badge-red">Python Module</span> sentinel_alerts.py</div>
+      <p>Install: <code>pip install boto3 python-dotenv</code>. This module exposes two functions: <code>send_crowd_alert</code> for density spikes, and <code>send_dispatch_order</code> for volunteer assignments. Both publish to the SNS topic and reach every confirmed subscriber simultaneously.</p>
+<pre>import boto3, os
+from dotenv import load_dotenv
+load_dotenv()
+
+_sns = boto3.client(
+    'sns',
+    region_name=os.getenv('AWS_DEFAULT_REGION', 'ap-south-1'),
+    aws_access_key_id=os.getenv('AWS_ACCESS_KEY_ID'),
+    aws_secret_access_key=os.getenv('AWS_SECRET_ACCESS_KEY')
+)
+TOPIC_ARN = os.getenv('SNS_TOPIC_ARN')
+
+def send_crowd_alert(zone_name, density_score, person_count):
+    pct = round(density_score * 100)
+    subject = f"[SENTINEL ALERT] High density in {zone_name}"
+    body = f"""
+=== CROWD DENSITY WARNING ===
+
+Zone      : {zone_name}
+Density   : {pct}% of capacity
+People    : {person_count} detected
+Time      : {__import__('datetime').datetime.now().strftime('%H:%M:%S')}
+
+ACTION REQUIRED: Deploy a volunteer to {zone_name} immediately.
+
+-- Sentinel Crowd Management System
+"""
+    _sns.publish(TopicArn=TOPIC_ARN, Subject=subject, Message=body)
+    print(f"[SNS] Alert sent for {zone_name} ({pct}%)")
+
+def send_dispatch_order(volunteer_name, zone_name, task_detail):
+    subject = f"[SENTINEL DISPATCH] {volunteer_name} → {zone_name}"
+    body = f"""
+=== VOLUNTEER DISPATCH ORDER ===
+
+Volunteer : {volunteer_name}
+Deploy to : {zone_name}
+Task      : {task_detail}
+Time      : {__import__('datetime').datetime.now().strftime('%H:%M:%S')}
+
+Please proceed to {zone_name} immediately and manage the crowd.
+
+-- Sentinel Crowd Management System
+"""
+    _sns.publish(TopicArn=TOPIC_ARN, Subject=subject, Message=body)
+
+def send_escalation(zone_name, msg="No volunteers available"):
+    subject = f"[SENTINEL ESCALATION] {zone_name} — {msg}"
+    body = f"""
+=== ESCALATION NOTICE ===
+
+Zone    : {zone_name}
+Issue   : {msg}
+Time    : {__import__('datetime').datetime.now().strftime('%H:%M:%S')}
+
+Manual intervention required. All volunteers are currently deployed.
+
+-- Sentinel Crowd Management System
+"""
+    _sns.publish(TopicArn=TOPIC_ARN, Subject=subject, Message=body)</pre>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="badge badge-red">Integration</span> Hooking alerts into the detection loop</div>
+      <p>In your main detection loop, after computing zone scores, check thresholds and call the right alert function. Use a cooldown dict to avoid spamming the same zone every frame.</p>
+<pre>from sentinel_alerts import send_crowd_alert, send_dispatch_order, send_escalation
+import time
+
+alert_cooldown = {}     # zone_id -> last_alert_timestamp
+COOLDOWN_SECS  = 120    # don't re-alert the same zone for 2 min
+DENSITY_THRESH = 0.75   # 75% capacity triggers alert
+
+def check_and_alert(scores, crowded_zones, db):
+    now = time.time()
+    for (row, col) in crowded_zones:
+        zone_id = row * ZONE_COLS + col
+        zone_name = f"Zone-R{row}C{col}"
+        score = float(scores[row, col])
+
+        last = alert_cooldown.get(zone_id, 0)
+        if now - last < COOLDOWN_SECS:
+            continue               # still in cooldown
+
+        alert_cooldown[zone_id] = now
+        count = int(score * MAX_PER_ZONE)
+
+        # try to auto-assign a volunteer
+        result = assign_volunteer(db, zone_id, zone_name,
+                    f"Manage crowd at {zone_name}")
+        if result:
+            vol_id, vol_name = result
+            send_dispatch_order(vol_name, zone_name,
+                    f"Density at {round(score*100)}% — please disperse crowd")
+        else:
+            # no one available — escalate to all organisers
+            send_escalation(zone_name, "No available volunteers")
+
+        # always send the density warning too
+        send_crowd_alert(zone_name, score, count)</pre>
+      <div class="warn-box">Keep COOLDOWN_SECS at 120+ in production. A 30-fps camera can trigger thousands of alerts per minute without a cooldown.</div>
+    </div>
+  </div>
+
+  <!-- PHASE 4: ARCHITECTURE -->
+  <div id="p4" class="phase">
+    <div class="section-title">System Architecture & Roadmap</div>
+    <p class="section-sub">How all the components connect, and the suggested build order.</p>
+
+    <div class="card">
+      <div class="card-title">Component map</div>
+      <div class="arch-grid">
+        <div class="arch-box"><div class="label">Camera inputs</div><div class="sub">Webcam, IP cameras via OpenCV VideoCapture</div></div>
+        <div class="arch-box"><div class="label">Detector</div><div class="sub">YOLOv8 or similar — bounding boxes per frame</div></div>
+        <div class="arch-box"><div class="label">Line counter</div><div class="sub">Existing — entry/exit crossings</div></div>
+        <div class="arch-box"><div class="label">Heatmap engine</div><div class="sub">Phase 1 — 2D overlay + 3D surface + zone scores</div></div>
+        <div class="arch-box"><div class="label">Volunteer DB</div><div class="sub">Phase 2 — SQLite + Flask REST API</div></div>
+        <div class="arch-box"><div class="label">Alert router</div><div class="sub">Phase 3 — threshold checks + cooldown logic</div></div>
+        <div class="arch-box"><div class="label">AWS SNS</div><div class="sub">Phase 3 — email broadcast to all subscribers</div></div>
+        <div class="arch-box"><div class="label">Dashboard</div><div class="sub">Flask UI — live feed, heatmap PNG, volunteer list</div></div>
+      </div>
+      <div class="info-box">All components run in a single Python process. Use threading: detection loop in main thread, Flask server in a daemon thread, 3D heatmap render in a 5-second timer thread.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Main loop wiring</div>
+<pre>import threading, time
+from flask import Flask, send_file
+from heatmap import HeatmapTracker, get_zone_grid, compute_zone_scores, render_3d_heatmap
+from volunteer_db import init_db, assign_volunteer
+from sentinel_alerts import check_and_alert
+import cv2
+
+db  = init_db()
+cap = cv2.VideoCapture(0)
+ret, frame = cap.read()
+h, w = frame.shape[:2]
+tracker = HeatmapTracker(w, h)
+
+# background thread: refresh 3D heatmap every 5s
+def heatmap_thread(latest_grid):
+    while True:
+        render_3d_heatmap(latest_grid[0])
+        time.sleep(5)
+
+latest_grid = [None]
+t = threading.Thread(target=heatmap_thread, args=(latest_grid,), daemon=True)
+t.start()
+
+while True:
+    ret, frame = cap.read()
+    detections = run_detector(frame)      # your YOLO call
+    tracker.update(detections)
+
+    zone_grid = get_zone_grid(detections, w, h)
+    latest_grid[0] = zone_grid
+    scores, crowded, hottest, hot_score = compute_zone_scores(zone_grid)
+
+    if hot_score > 0.75:
+        check_and_alert(scores, crowded, db)
+
+    overlay, alpha = tracker.get_overlay()
+    blended = cv2.addWeighted(frame, 1-alpha, overlay, alpha, 0)
+    cv2.imshow("Sentinel", blended)</pre>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Build roadmap</div>
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-dot"></div><h4>Week 1 — Heatmap engine</h4><p>Implement HeatmapTracker, zone grid, overlay blending. Validate visually that hot spots match where people actually are.</p></div>
+        <div class="tl-item"><div class="tl-dot"></div><h4>Week 1 — 3D surface view</h4><p>Add render_3d_heatmap with threading. Serve PNG via Flask. Confirm it refreshes correctly.</p></div>
+        <div class="tl-item"><div class="tl-dot"></div><h4>Week 2 — Volunteer DB + API</h4><p>Set up SQLite schema, assignment logic, Flask endpoints. Test manual assignment and acknowledgement flow.</p></div>
+        <div class="tl-item"><div class="tl-dot"></div><h4>Week 2 — AWS SNS setup</h4><p>Create topic, add subscribers, confirm emails, store IAM credentials as env vars. Send a test publish from Python.</p></div>
+        <div class="tl-item"><div class="tl-dot"></div><h4>Week 3 — Integration + cooldown</h4><p>Wire check_and_alert into the main loop. Tune DENSITY_THRESH and COOLDOWN_SECS against a recorded crowd video. Verify emails arrive within ~2 seconds.</p></div>
+        <div class="tl-item"><div class="tl-dot"></div><h4>Week 3 — Dashboard UI</h4><p>Simple HTML page served by Flask: live video feed via MJPEG stream, heatmap PNG auto-refreshing every 5s, volunteer status table, manual dispatch button.</p></div>
+        <div class="tl-item" style="margin-bottom:0"><div class="tl-dot"></div><h4>Future — SMS via SNS</h4><p>Add phone number subscriptions to the same topic (Protocol: SMS). Volunteers receive a text on dispatch. No code changes needed — SNS handles multi-protocol delivery automatically.</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Dependencies — install command</div>
+<pre>pip install opencv-python ultralytics numpy scipy \
+            matplotlib flask boto3 python-dotenv</pre>
+      <p style="margin-top:8px">All standard PyPI packages, no special hardware required beyond a working webcam or RTSP camera feed.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+function show(id, btn) {
+  document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.phase-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>

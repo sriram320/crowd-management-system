@@ -49,3 +49,15 @@ Thumbs.db
 # IDEs
 .vscode/
 .idea/
+
+# Secret and Configs
+.env
+.env.example
+ACCESS_KEYS/
+*.db
+sentinel.db
+
+# Large Assets/Generated
+*.png
+videos/
+yolov8n.pt

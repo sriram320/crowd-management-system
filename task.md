@@ -1,5 +1,11 @@
 # Project Sentinel - Document Creation Tasks
 
+- [x] Create .gitignore
+- [x] Initialize git repository
+- [x] Add remote origin
+- [x] Stage all files
+- [x] Commit changes
+- [x] Push to GitHub
 - [x] Implementation Plan (JSON)
 - [x] AI Skills (.md in AI Skills folder)
 - [x] Design Document

@@ -57,7 +57,7 @@ function VenueMap3D({ alerts, onCameraClick }) {
     const getDensity = (zoneName) => {
         const alert = alerts.find(a => a.zone === zoneName);
         if (alert) return alert.value; // Assuming value holds density (0-1)
-        return 0.1; // Default low density
+        return 0.05; // Default low density
     };
 
     return (
@@ -86,10 +86,12 @@ function VenueMap3D({ alerts, onCameraClick }) {
                 {/* Heatmap Zones (Floor Overlay under the models) */}
                 <HeatmapZone position={[0, 0, -25]} size={[24, 12]} densityScore={getDensity('Stage')} label="STAGE" />
                 <HeatmapZone position={[0, 0, 30]} size={[20, 8]} densityScore={getDensity('Entry Gate')} label="ENTRY" />
+                <HeatmapZone position={[-20, 0, 0]} size={[15, 15]} densityScore={getDensity('Food')} label="FOOD" />
 
                 {/* Interactive Camera Nodes */}
                 <CameraNode3D position={[0, 7, 30]} rotation={[0, Math.PI, 0]} cameraId="webcam" label="Gate Scanner" onClick={() => onCameraClick('webcam')} />
                 <CameraNode3D position={[0, 9, -23]} rotation={[0, 0, 0]} cameraId="stage" label="Stage Camera" onClick={() => onCameraClick('stage')} />
+                <CameraNode3D position={[-18, 5, 0]} rotation={[0, Math.PI/2, 0]} cameraId="food" label="Food Camera" onClick={() => onCameraClick('food')} />
 
                 {/* Soft shadows under objects */}
                 <ContactShadows position={[0, 0.01, 0]} opacity={0.5} scale={80} blur={2} />

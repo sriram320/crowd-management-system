@@ -1,0 +1,9 @@
+.venv
+node_modules
+__pycache__
+.git
+.pytest_cache
+*.mp4
+*.pt
+state.db
+sentinel.db

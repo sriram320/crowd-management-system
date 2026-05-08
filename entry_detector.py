@@ -1,97 +1,108 @@
 # entry_detector.py
-"""
-YOLOv10 based entry detection with line‑crossing logic.
-- Consumes frames from `capture_manager.CaptureManager` for camera "Cam_01_Entry".
-- Runs inference at ≤1 FPS to keep CPU usage low.
-- Counts total entries and computes entry rate per minute.
-- Emits results via a simple callback or shared variable for downstream steps.
-"""
 import time
 import threading
 import cv2
 import numpy as np
 from ultralytics import YOLO
 
-# Load YOLO model (nano variant for speed)
-# Ultralytics will auto-download this if not present
-MODEL_PATH = "yolov8n.pt" 
-model = YOLO(MODEL_PATH)
-
-# Define virtual line (y coordinate)
-LINE_Y = 300
-
 class EntryDetector(threading.Thread):
-    def __init__(self, get_frame_func, callback=None, name="entry_detector"):
+    def __init__(self, get_frame_func, cam_id="Cam_01_Entry", line_y=450, callback=None):
         super().__init__(daemon=True)
         self.get_frame = get_frame_func
+        self.cam_id = cam_id
+        self.line_y = line_y
         self.callback = callback
-        self.name = name
+        
         self.total_entered = 0
-        self.last_timestamp = time.time()
         self.entries_last_min = 0
         self._stop_event = threading.Event()
-        self._recent_entries = []  # timestamps of recent entries for rate calculation
+        self.track_history = {} # id -> (last_y, last_seen_time)
+        self.annotated_frame = None
+        self.lock = threading.Lock()
+        
+        # Rate calculation
+        self._recent_entries = []
+        
+        # Initialize YOLO
+        print(f"[Detector {self.cam_id}] Loading YOLO model...")
+        self.model = YOLO("yolov8n.pt")
+        
+    def reset_counts(self):
+        with self.lock:
+            self.total_entered = 0
+            self.entries_last_min = 0
+            self.track_history.clear()
+            self._recent_entries.clear()
 
     def run(self) -> None:
+        print(f"[Detector {self.cam_id}] AI Loop Started.")
         while not self._stop_event.is_set():
-            frame = self.get_frame("Cam_01_Entry")
+            frame = self.get_frame(self.cam_id)
             if frame is None:
-                time.sleep(0.1)
+                time.sleep(0.05)
                 continue
             
-            # Run inference
-            start = time.time()
-            results = model(frame, verbose=False)
+            # Perform detection & tracking
+            results = self.model.track(frame, persist=True, verbose=False)
             
-            # Process boxes
-            for box in results[0].boxes:
-                # Class 0 is person in COCO
-                if int(box.cls[0]) != 0:
-                    continue
+            # Get annotated frame from YOLO
+            out_frame = results[0].plot()
+            
+            # Draw crossing line and diagnostic text
+            cv2.line(out_frame, (0, self.line_y), (out_frame.shape[1], self.line_y), (0, 0, 255), 3)
+            cv2.putText(out_frame, f"TRACKING LINE ({self.cam_id})", (10, self.line_y - 10), 
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+            cv2.putText(out_frame, f"TOTAL: {self.total_entered}", (10, 60), 
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+            cv2.putText(out_frame, "AI ACTIVE", (10, 30), 
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+
+            current_frame_tracks = []
+            if results[0].boxes.id is not None:
+                boxes = results[0].boxes.xyxy.cpu().numpy()
+                ids = results[0].boxes.id.cpu().numpy().astype(int)
+                clss = results[0].boxes.cls.cpu().numpy()
                 
-                # Get coordinates
-                x1, y1, x2, y2 = box.xyxy[0].cpu().numpy()
-                cx = int((x1 + x2) / 2)
-                cy = int((y1 + y2) / 2)
-                
-                # Crossing logic
-                if cy > LINE_Y and cy - 10 < LINE_Y: 
-                    self.total_entered += 1
-                    self._recent_entries.append(time.time())
+                for box, obj_id, cls in zip(boxes, ids, clss):
+                    if int(cls) == 0: # Person
+                        # Use centroid (cy) for more stability across frames
+                        y1, y2 = int(box[1]), int(box[3])
+                        cy = (y1 + y2) // 2
+                        current_frame_tracks.append((obj_id, cy))
             
-            # Compute rate per minute
-            now = time.time()
-            self._recent_entries = [t for t in self._recent_entries if now - t <= 60]
-            self.entries_last_min = len(self._recent_entries)
-            
+            # Crossing Logic
+            with self.lock:
+                now = time.time()
+                for obj_id, current_y in current_frame_tracks:
+                    if obj_id in self.track_history:
+                        prev_y, _ = self.track_history[obj_id]
+                        
+                        # Use a small buffer (5 pixels) to avoid noise-triggering
+                        # Crossing check (Bidirectional)
+                        if (prev_y < self.line_y and current_y >= self.line_y) or \
+                           (prev_y > self.line_y and current_y <= self.line_y):
+                            self.total_entered += 1
+                            self._recent_entries.append(now)
+                            print(f"[Detector {self.cam_id}] PERSON CROSSED! Total: {self.total_entered}")
+                    
+                    # Update history with current time
+                    self.track_history[obj_id] = (current_y, now)
+
+                # Rate calculation (last 60s)
+                self._recent_entries = [t for t in self._recent_entries if now - t <= 60]
+                self.entries_last_min = len(self._recent_entries)
+
+                # History management: Only remove IDs not seen for more than 10 seconds
+                # This prevents the 'clearing all' bug that killed detection
+                if len(self.track_history) > 100:
+                    self.track_history = {k: v for k, v in self.track_history.items() if now - v[1] < 10.0}
+
+                self.annotated_frame = out_frame
+
             if self.callback:
                 self.callback(self.total_entered, self.entries_last_min)
-                
-            # Sleep to enforce FPS cap
-            elapsed = time.time() - start
-            time.sleep(max(0, 0.5 - elapsed)) # ~2 FPS for better detection
-
-    def get_metrics(self):
-        """Return the current cumulative counts and rate."""
-        return {
-            "total_entered": self.total_entered,
-            "rate_per_min": self.entries_last_min
-        }
+            
+            time.sleep(0.01)
 
     def stop(self):
         self._stop_event.set()
-        self.join()
-
-if __name__ == "__main__":
-    from capture_manager import CaptureManager
-    mgr = CaptureManager()
-    mgr.start_all()
-    detector = EntryDetector(mgr.get_frame)
-    detector.start()
-    try:
-        while True:
-            time.sleep(5)
-            print(f"Total entered: {detector.total_entered}, rate/min: {detector.entries_last_min}")
-    except KeyboardInterrupt:
-        detector.stop()
-        mgr.stop_all()

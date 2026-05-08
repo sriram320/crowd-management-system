@@ -20,6 +20,7 @@ class VideoFeedHandler(threading.Thread):
         self._stop_event = threading.Event()
         self.lock = threading.Lock()
         self.frame: Tuple[bytes, int] | None = None  # (jpeg bytes, count)
+        self.raw_frame = None
         self.total_detected = 0
 
     def run(self) -> None:
@@ -52,9 +53,10 @@ class VideoFeedHandler(threading.Thread):
                 2,
             )
 
-            # encode as JPEG for fast streaming
-            _, jpeg = cv2.imencode(".jpg", annotated_frame)
+            # store raw frame and jpeg bytes
             with self.lock:
+                self.raw_frame = annotated_frame
+                _, jpeg = cv2.imencode(".jpg", annotated_frame)
                 self.frame = (jpeg.tobytes(), detections_count)
 
 
@@ -70,3 +72,8 @@ class VideoFeedHandler(threading.Thread):
         """Return the most‑recent JPEG bytes and the detection count."""
         with self.lock:
             return self.frame
+
+    def get_latest_raw(self):
+        """Return the most‑recent raw annotated frame."""
+        with self.lock:
+            return self.raw_frame

@@ -13,6 +13,8 @@ from vision_modules.video_feed_handler import VideoFeedHandler
 import numpy as np
 import server
 import uvicorn
+from zone_density import ZoneDensityEstimator
+from heatmap_tracker import render_3d_heatmap
 
 def restart_frontend():
     """Attempt to start the frontend server in the background."""
@@ -59,11 +61,46 @@ def main():
     # Register handlers for FastAPI streaming endpoints
     server.webcam_handler = webcam
     server.stage_handler = stage_feed
+    server.food_handler = video_feeds
+
+    # Initialize Zone Density Estimator (Layer 1.2)
+    def get_frame_for_density(cam_id):
+        if cam_id == "Cam_02_Stage":
+            return stage_feed.get_latest_raw()
+        elif cam_id == "Cam_03_Food":
+            frames = video_feeds.get_latest_frames()
+            return frames[1] if frames and frames[1] is not None else None
+        return None
+
+    zone_estimator = ZoneDensityEstimator(get_frame_for_density)
+    zone_estimator.start()
+    server.zone_estimator = zone_estimator
 
     # Start FastAPI server in a background thread
     server_thread = threading.Thread(target=run_api_server, daemon=True)
     server_thread.start()
     print("[Pipeline] FastAPI server started on http://127.0.0.1:8000")
+
+    # Periodic task to generate 3D heatmap surface plot
+    def heatmap_renderer():
+        while True:
+            try:
+                # Combine grids from both zones for a global view
+                grid2 = zone_estimator.get_grid("Cam_02_Stage")
+                grid3 = zone_estimator.get_grid("Cam_03_Food")
+                if grid2 is not None and grid3 is not None:
+                    combined = (grid2 + grid3) / 2
+                    render_3d_heatmap(combined, "heatmap_3d.png")
+                elif grid2 is not None:
+                    render_3d_heatmap(grid2, "heatmap_3d.png")
+                elif grid3 is not None:
+                    render_3d_heatmap(grid3, "heatmap_3d.png")
+            except Exception as e:
+                print(f"[Heatmap] Render error: {e}")
+            time.sleep(5)
+
+    renderer_thread = threading.Thread(target=heatmap_renderer, daemon=True)
+    renderer_thread.start()
 
     # Optional: try to jumpstart the frontend
     restart_frontend()

@@ -3,10 +3,10 @@
 
 cameras:
   - id: Cam_01_Entry
-    source: 0                # USB webcam index (0 = default)
+    source: "videos/entry_gate.mp4"
     type: entry
     line_y: 300              # Virtual line y-coordinate for crossing detection
-    fps_cap: 1               # Max frames per second for inference
+    fps_cap: 10              # Higher FPS for reliable line crossing
 
   - id: Cam_02_Stage
     source: "videos/stage_feed.mp4"   # Dummy video file or synthetic feed
@@ -14,7 +14,7 @@ cameras:
     zone_name: stage
 
   - id: Cam_03_Food
-    source: "videos/food_feed.mp4"    # Dummy video file or synthetic feed
+    source: "videos/food_court.mp4"    # Dummy video file or synthetic feed
     type: zone
     zone_name: food_court
 

@@ -16,6 +16,8 @@ class CameraCapture(threading.Thread):
         self.source = source
         self.name = name
         self.frame_queue = frame_queue
+        self.latest_frame = None
+        self.lock = threading.Lock()
         
         # Check if source is a digit (webcam index) or a valid path
         is_webcam = str(source).isdigit()
@@ -29,6 +31,7 @@ class CameraCapture(threading.Thread):
                 self.cap = None
         
         self.stopped = threading.Event()
+        self.looped = False
 
     def run(self) -> None:
         if self.cap is None:
@@ -39,6 +42,10 @@ class CameraCapture(threading.Thread):
                 # Restart dummy feed if it reaches EOF
                 self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
                 continue
+            # Update latest frame
+            with self.lock:
+                self.latest_frame = frame.copy()
+            
             # Put frame into queue (non‑blocking, drop if full)
             try:
                 self.frame_queue.put_nowait(frame)
@@ -73,9 +80,10 @@ class CaptureManager:
             cap.join()
 
     def get_frame(self, cam_id: str):
-        q = self.queues.get(cam_id)
-        if q and not q.empty():
-            return q.get()
+        for cap in self.captures:
+            if cap.name == cam_id:
+                with cap.lock:
+                    return cap.latest_frame
         return None
 
 if __name__ == "__main__":
