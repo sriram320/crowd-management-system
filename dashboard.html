@@ -328,15 +328,31 @@
                 
                 // Update Status List
                 const list = document.getElementById('volunteerList');
-                list.innerHTML = vols.map(v => `
-                    <div class="vol-item">
-                        <div class="vol-info">
-                            <div class="vol-name">${v.name}</div>
-                            <div class="vol-status ${v.status}">${v.status.toUpperCase()} ${v.zone_name ? ' @ ' + v.zone_name : ''}</div>
-                        </div>
-                        ${v.status === 'deployed' ? `<div class="vol-task">Task: ${v.task || 'General assistance'}</div>` : ''}
-                    </div>
-                `).join('');
+                list.innerHTML = '';
+                vols.forEach(v => {
+                    const item = document.createElement('div');
+                    item.className = 'vol-item';
+                    const name = document.createElement('div');
+                    name.className = 'vol-name';
+                    name.textContent = v.name;
+                    item.appendChild(name);
+                    const status = document.createElement('div');
+                    status.className = 'vol-status ' + v.status;
+                    status.textContent = v.status.toUpperCase();
+                    if (v.zone_name) {
+                        const zoneText = document.createElement('span');
+                        zoneText.textContent = ' @ ' + v.zone_name;
+                        status.appendChild(zoneText);
+                    }
+                    item.appendChild(status);
+                    if (v.status === 'deployed') {
+                        const task = document.createElement('div');
+                        task.className = 'vol-task';
+                        task.textContent = 'Task: ' + (v.task || 'General assistance');
+                        item.appendChild(task);
+                    }
+                    list.appendChild(item);
+                });
 
                 // Update Dispatch Dropdown
                 const sel = document.getElementById('volSelect');
